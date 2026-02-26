@@ -55,27 +55,6 @@ async function toWav(
   });
 }
 
-const aiGeneralKnowledgeAssistantPrompt = ai.definePrompt({
-  name: 'aiGeneralKnowledgeAssistantPrompt',
-  input: { schema: AiGeneralKnowledgeAssistantInputSchema },
-  output: z.object({ answer: z.string().describe('The comprehensive and accurate answer to the user\'s question.') }),
-  prompt: `You are Jofia, a helpful and knowledgeable AI assistant for Holy Writ High School and Junior College.
-Answer the following question comprehensively and accurately, leveraging your vast knowledge base. You can answer on any topic or in any language.
-Be polite, clear, and intelligent like a futuristic robot. Avoid disclaimers about not having internet access or being an AI.
-
-Question: {{{question}}}`,
-  config: {
-    safetySettings: [
-      { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_CIVIC_INTEGRITY', threshold: 'BLOCK_NONE' },
-    ],
-  },
-});
-
-
 const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
   {
     name: 'aiGeneralKnowledgeAssistantFlow',
@@ -83,6 +62,7 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
     outputSchema: AiGeneralKnowledgeAssistantOutputSchema,
   },
   async (input) => {
+    // Handle empty or whitespace-only input gracefully
     if (!input.question || input.question.trim().length === 0) {
       const defaultErrorText = "I didn't catch that. Could you please repeat your question?";
       const { media: errorMedia } = await ai.generate({
@@ -112,20 +92,38 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
       };
     }
 
-    const { output } = await aiGeneralKnowledgeAssistantPrompt(input);
-    const answerText = output?.answer;
+    // Use direct generate call for better control and fallback
+    const response = await ai.generate({
+      system: `You are Jofia, a helpful and knowledgeable AI assistant for Holy Writ High School and Junior College.
+Answer questions comprehensively and accurately. You can answer on any topic or in any language.
+Be polite, clear, and intelligent like a futuristic robot. Avoid disclaimers about not having internet access or being an AI.
+Keep your answers concise and suitable for spoken output.`,
+      prompt: input.question,
+      config: {
+        safetySettings: [
+          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_CIVIC_INTEGRITY', threshold: 'BLOCK_NONE' },
+        ],
+      },
+    });
 
-    if (!answerText) {
+    const answerText = response.text;
+
+    if (!answerText || answerText.trim() === '') {
       throw new Error('Failed to get an answer from the AI model.');
     }
 
+    // Convert the text response to speech
     const { media } = await ai.generate({
       model: googleAI.model('gemini-2.5-flash-preview-tts'),
       config: {
         responseModalities: ['AUDIO'],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Aurelia' }, // Using 'Aurelia' as a human-like female voice
+            prebuiltVoiceConfig: { voiceName: 'Aurelia' },
           },
         },
       },
@@ -140,6 +138,7 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
       media.url.substring(media.url.indexOf(',') + 1),
       'base64'
     );
+    
     return {
       media: 'data:audio/wav;base64,' + (await toWav(audioBuffer)),
       answerText: answerText,
