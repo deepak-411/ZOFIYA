@@ -116,7 +116,11 @@ export default function ChatPage() {
 
       recognition.onerror = (event: any) => {
         // "aborted" often occurs when we manually stop recognition; ignore it.
-        if (event.error === 'aborted') return;
+        // "no-speech" occurs when no sound is detected; handle it gracefully without error UI.
+        if (event.error === 'aborted' || event.error === 'no-speech') {
+          setStatus('idle');
+          return;
+        }
         
         console.error("Speech Recognition Error:", event.error);
         setStatus('idle');
