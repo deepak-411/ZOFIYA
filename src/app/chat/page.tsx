@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -7,6 +8,7 @@ import { Mic, MicOff, ChevronLeft, Volume2 } from 'lucide-react';
 import { RobotAvatar } from '@/components/RobotAvatar';
 import { findOfflineAnswer } from '@/lib/offline-data';
 import { aiGeneralKnowledgeAssistant } from '@/ai/flows/ai-general-knowledge-assistant';
+import { cn } from '@/lib/utils';
 
 export default function ChatPage() {
   const searchParams = useSearchParams();
