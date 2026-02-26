@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -20,66 +19,46 @@ export default function ChatPage() {
   
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const modeRef = useRef(mode);
 
+  // Keep modeRef in sync with the current mode from searchParams
   useEffect(() => {
-    // Initialize Web Speech API
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = false;
-      recognitionRef.current.interimResults = false;
-      recognitionRef.current.lang = 'en-IN'; // Better for Indian accents
-
-      recognitionRef.current.onresult = async (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        console.log("Heard:", transcript);
-        await handleQuestion(transcript);
-      };
-
-      recognitionRef.current.onend = () => {
-        if (status === 'listening') {
-          setStatus('idle');
-        }
-      };
-
-      recognitionRef.current.onerror = (event: any) => {
-        console.error("Speech Recognition Error:", event.error);
-        setStatus('idle');
-      };
-    } else {
-      setError("Speech recognition is not supported in this browser.");
-    }
-  }, [mode, status]);
+    modeRef.current = mode;
+  }, [mode]);
 
   const speak = async (text: string) => {
     setStatus('speaking');
     
-    // We use the Genkit flow for TTS to get the high-quality human female voice
-    // even for offline mode to ensure consistency and quality requested.
     try {
+      // Use Genkit flow for high-quality human-like female voice
       const response = await aiGeneralKnowledgeAssistant({ question: text });
       if (response.media) {
         const audio = new Audio(response.media);
         audioRef.current = audio;
-        audio.onended = () => setStatus('idle');
+        audio.onended = () => {
+          setStatus('idle');
+          audioRef.current = null;
+        };
+        audio.onerror = () => {
+          setStatus('idle');
+          audioRef.current = null;
+        };
         await audio.play();
       } else {
-        // Fallback to browser TTS if flow fails
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.onend = () => setStatus('idle');
-        window.speechSynthesis.speak(utterance);
+        throw new Error("No media returned from TTS");
       }
     } catch (err) {
-      console.error("TTS Error:", err);
-      // Native fallback
+      console.error("TTS Flow Error, falling back to browser TTS:", err);
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.onend = () => setStatus('idle');
+      utterance.onerror = () => setStatus('idle');
       window.speechSynthesis.speak(utterance);
     }
   };
 
   const handleQuestion = async (transcript: string) => {
-    if (mode === 'offline') {
+    const currentMode = modeRef.current;
+    if (currentMode === 'offline') {
       const answer = findOfflineAnswer(transcript);
       if (answer) {
         await speak(answer);
@@ -88,12 +67,19 @@ export default function ChatPage() {
       }
     } else {
       try {
-        setStatus('speaking'); // Visual hint that AI is processing
+        setStatus('speaking'); // Indicate Jofia is processing/thinking
         const result = await aiGeneralKnowledgeAssistant({ question: transcript });
         if (result.media) {
           const audio = new Audio(result.media);
           audioRef.current = audio;
-          audio.onended = () => setStatus('idle');
+          audio.onended = () => {
+            setStatus('idle');
+            audioRef.current = null;
+          };
+          audio.onerror = () => {
+            setStatus('idle');
+            audioRef.current = null;
+          };
           await audio.play();
         }
       } catch (err) {
@@ -103,28 +89,97 @@ export default function ChatPage() {
     }
   };
 
+  // We use a ref for the handler to ensure the event listener inside useEffect
+  // always calls the most recent version of handleQuestion without re-initializing.
+  const handleQuestionRef = useRef(handleQuestion);
+  handleQuestionRef.current = handleQuestion;
+
+  useEffect(() => {
+    // Initialize Web Speech API only once on mount
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-IN'; // Optimized for Indian accents
+
+      recognition.onresult = async (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        console.log("Jofia heard:", transcript);
+        await handleQuestionRef.current(transcript);
+      };
+
+      recognition.onend = () => {
+        // Set idle only if we were actively listening
+        setStatus(prev => prev === 'listening' ? 'idle' : prev);
+      };
+
+      recognition.onerror = (event: any) => {
+        // "aborted" often occurs when we manually stop recognition; ignore it.
+        if (event.error === 'aborted') return;
+        
+        console.error("Speech Recognition Error:", event.error);
+        setStatus('idle');
+      };
+
+      recognitionRef.current = recognition;
+    } else {
+      setError("Speech recognition is not supported in this browser.");
+    }
+
+    // Comprehensive cleanup on unmount
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch (e) {}
+      }
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      window.speechSynthesis.cancel();
+    };
+  }, []);
+
   const toggleListening = () => {
+    // If speaking, stop speaking immediately
     if (status === 'speaking') {
       if (audioRef.current) {
         audioRef.current.pause();
+        audioRef.current.onended = null;
+        audioRef.current = null;
       }
       window.speechSynthesis.cancel();
       setStatus('idle');
       return;
     }
 
+    // If listening, stop listening manually
     if (status === 'listening') {
-      recognitionRef.current?.stop();
+      try {
+        recognitionRef.current?.stop();
+      } catch (e) {}
       setStatus('idle');
     } else {
+      // Start listening
       setStatus('listening');
-      recognitionRef.current?.start();
+      try {
+        recognitionRef.current?.start();
+      } catch (err: any) {
+        if (err.name === 'InvalidStateError') {
+          // Already running, no action needed
+          return;
+        }
+        console.error("Failed to start speech recognition:", err);
+        setStatus('idle');
+      }
     }
   };
 
   return (
     <main className="relative h-screen w-full flex flex-col items-center justify-between bg-background robot-bg p-8 overflow-hidden">
-      {/* Top Bar */}
+      {/* Top Navigation */}
       <div className="w-full flex justify-between items-center relative z-20">
         <Button 
           variant="ghost" 
@@ -146,35 +201,43 @@ export default function ChatPage() {
         </div>
       </div>
 
-      {/* Main Interaction Area */}
+      {/* Centerpiece: Robot Avatar */}
       <div className="flex-1 flex flex-col items-center justify-center w-full">
-        <RobotAvatar status={status} className="mb-12" />
+        {error ? (
+          <div className="bg-destructive/10 border border-destructive/20 text-destructive p-6 rounded-2xl text-center max-w-md animate-in fade-in zoom-in duration-300">
+            <h3 className="text-xl font-bold mb-2">ACCESS DENIED</h3>
+            <p className="text-sm opacity-80">{error}</p>
+          </div>
+        ) : (
+          <RobotAvatar status={status} className="mb-12" />
+        )}
         
-        {/* Voice Visualizer effect (Subtle) */}
+        {/* Subtle Voice Visualizer */}
         {status === 'speaking' && (
           <div className="flex items-center space-x-1 h-8">
             {[...Array(5)].map((_, i) => (
               <div 
                 key={i} 
                 className="w-1 bg-primary rounded-full animate-bounce" 
-                style={{ height: `${Math.random() * 100}%`, animationDelay: `${i * 0.1}s` }} 
+                style={{ height: `${20 + Math.random() * 60}%`, animationDelay: `${i * 0.1}s` }} 
               />
             ))}
           </div>
         )}
       </div>
 
-      {/* Control Area */}
+      {/* Voice Interaction Controls */}
       <div className="w-full flex flex-col items-center space-y-6 relative z-20">
         <Button
           onClick={toggleListening}
+          disabled={!!error}
           className={cn(
-            "w-24 h-24 rounded-full transition-all duration-300 flex items-center justify-center border-none",
+            "w-24 h-24 rounded-full transition-all duration-300 flex items-center justify-center border-none shadow-2xl",
             status === 'listening' 
               ? "bg-accent text-accent-foreground animate-pulse-mic glow-accent" 
               : status === 'speaking'
-                ? "bg-primary text-primary-foreground glow-primary"
-                : "bg-white/10 text-white hover:bg-white/20"
+                ? "bg-primary text-primary-foreground glow-primary scale-110"
+                : "bg-white/10 text-white hover:bg-white/20 active:scale-95"
           )}
         >
           {status === 'listening' ? <Mic size={40} /> : status === 'speaking' ? <Volume2 size={40} /> : <Mic size={40} />}
@@ -182,23 +245,25 @@ export default function ChatPage() {
         
         <div className="text-center h-4">
           <p className={cn(
-            "text-xs font-medium tracking-[0.2em] uppercase transition-opacity duration-300",
-            status === 'listening' ? "text-accent opacity-100" : "text-muted-foreground opacity-40"
+            "text-xs font-medium tracking-[0.2em] uppercase transition-all duration-300",
+            status === 'listening' ? "text-accent opacity-100 translate-y-0" : 
+            status === 'speaking' ? "text-primary opacity-100 translate-y-0" :
+            "text-muted-foreground opacity-40 translate-y-2"
           )}>
             {status === 'listening' ? 'LISTENING...' : status === 'speaking' ? 'JOFIA IS SPEAKING' : 'TAP TO SPEAK'}
           </p>
         </div>
       </div>
 
-      {/* HD Decorative Background Blur */}
+      {/* Dynamic Background Effects */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
         <div className={cn(
-          "absolute top-[20%] right-[-10%] w-[400px] h-[400px] rounded-full blur-[120px] transition-colors duration-1000",
-          status === 'listening' ? "bg-accent/20" : status === 'speaking' ? "bg-primary/20" : "bg-primary/10"
+          "absolute top-[20%] right-[-10%] w-[400px] h-[400px] rounded-full blur-[120px] transition-all duration-1000",
+          status === 'listening' ? "bg-accent/30" : status === 'speaking' ? "bg-primary/30" : "bg-primary/10"
         )} />
         <div className={cn(
-          "absolute bottom-[10%] left-[-10%] w-[300px] h-[300px] rounded-full blur-[100px] transition-colors duration-1000",
-          status === 'listening' ? "bg-accent/10" : status === 'speaking' ? "bg-primary/10" : "bg-accent/5"
+          "absolute bottom-[10%] left-[-10%] w-[300px] h-[300px] rounded-full blur-[100px] transition-all duration-1000",
+          status === 'listening' ? "bg-accent/20" : status === 'speaking' ? "bg-primary/20" : "bg-accent/5"
         )} />
       </div>
     </main>
