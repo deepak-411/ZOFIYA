@@ -71,7 +71,7 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
           responseModalities: ['AUDIO'],
           speechConfig: {
             voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Aurelia' },
+              prebuiltVoiceConfig: { voiceName: 'Aoede' },
             },
           },
         },
@@ -123,7 +123,7 @@ Keep your answers concise and suitable for spoken output.`,
         responseModalities: ['AUDIO'],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Aurelia' },
+            prebuiltVoiceConfig: { voiceName: 'Aoede' },
           },
         },
       },
