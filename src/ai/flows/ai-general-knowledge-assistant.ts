@@ -2,7 +2,7 @@
 /**
  * @fileOverview A Genkit flow for Jofia AI Assistant in AI Mode.
  * 
- * - aiGeneralKnowledgeAssistant - A function that handles general knowledge queries.
+ * - aiGeneralKnowledgeAssistant - A function that handles general knowledge queries with error handling.
  * - AiGeneralKnowledgeAssistantInput - The input type for the aiGeneralKnowledgeAssistant function.
  * - AiGeneralKnowledgeAssistantOutput - The return type for the aiGeneralKnowledgeAssistant function.
  */
@@ -24,10 +24,9 @@ const AiGeneralKnowledgeAssistantOutputSchema = z.object({
 });
 export type AiGeneralKnowledgeAssistantOutput = z.infer<typeof AiGeneralKnowledgeAssistantOutputSchema>;
 
-export async function aiGeneralKnowledgeAssistant(input: AiGeneralKnowledgeAssistantInput): Promise<AiGeneralKnowledgeAssistantOutput> {
-  return aiGeneralKnowledgeAssistantFlow(input);
-}
-
+/**
+ * Helper to convert PCM audio to WAV format.
+ */
 async function toWav(
   pcmData: Buffer,
   channels = 1,
@@ -53,6 +52,55 @@ async function toWav(
     writer.write(pcmData);
     writer.end();
   });
+}
+
+/**
+ * Main wrapper function for the AI Knowledge Assistant.
+ * Includes catch-all error handling for quota and connection issues.
+ */
+export async function aiGeneralKnowledgeAssistant(input: AiGeneralKnowledgeAssistantInput): Promise<AiGeneralKnowledgeAssistantOutput> {
+  try {
+    return await aiGeneralKnowledgeAssistantFlow(input);
+  } catch (error: any) {
+    // Detect quota or rate limit errors (HTTP 429)
+    const isQuotaError = error.message?.includes('429') || error.message?.toLowerCase().includes('quota');
+    
+    const fallbackText = isQuotaError 
+      ? "I'm currently helping many other students and have reached my processing limit for a moment. Please wait a minute and try again, or switch to Offline Mode for school information!"
+      : "I'm having a little trouble connecting to my AI brain right now. Could you please try asking that again?";
+
+    // Attempt to generate audio for the error message, but handle potential failure there too
+    let errorMediaUri = "";
+    try {
+      const { media } = await ai.generate({
+        model: googleAI.model('gemini-2.5-flash-preview-tts'),
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Aoede' },
+            },
+          },
+        },
+        prompt: fallbackText,
+      });
+
+      if (media) {
+        const audioBuffer = Buffer.from(
+          media.url.substring(media.url.indexOf(',') + 1),
+          'base64'
+        );
+        errorMediaUri = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
+      }
+    } catch (ttsErr) {
+      // If TTS fails (likely due to same quota), we just return empty media and let the client handle fallback speech
+    }
+
+    return {
+      answerText: fallbackText,
+      media: errorMediaUri,
+    };
+  }
 }
 
 const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
@@ -112,7 +160,7 @@ Keep your answers concise and suitable for spoken output.`,
 
     const answerText = response.text;
 
-    if (!answerText || answerText.trim() === '') {
+    if (!answerText) {
       throw new Error('Failed to get an answer from the AI model.');
     }
 

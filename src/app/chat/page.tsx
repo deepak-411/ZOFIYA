@@ -48,7 +48,7 @@ export default function ChatPage() {
         throw new Error("No media returned from TTS");
       }
     } catch (err) {
-      console.error("TTS Flow Error, falling back to browser TTS:", err);
+      // Fallback to browser TTS if Genkit flow fails or returns no audio
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.onend = () => setStatus('idle');
       utterance.onerror = () => setStatus('idle');
@@ -69,6 +69,8 @@ export default function ChatPage() {
       try {
         setStatus('speaking'); // Indicate Jofia is processing/thinking
         const result = await aiGeneralKnowledgeAssistant({ question: transcript });
+        
+        // Even if there's no audio media (e.g. TTS quota limit), we should display and speak the text
         if (result.media) {
           const audio = new Audio(result.media);
           audioRef.current = audio;
@@ -77,14 +79,17 @@ export default function ChatPage() {
             audioRef.current = null;
           };
           audio.onerror = () => {
-            setStatus('idle');
-            audioRef.current = null;
+            // If the audio fails to play, fall back to browser TTS
+            speak(result.answerText);
           };
           await audio.play();
+        } else if (result.answerText) {
+          // If the flow returned text but no media (likely error handling case), use browser TTS
+          speak(result.answerText);
         }
       } catch (err) {
-        console.error("AI Assistant Error:", err);
-        await speak("I encountered an error processing your request. Please try again.");
+        // This catch block will trigger for network errors or unexpected flow crashes
+        await speak("I encountered a technical error processing your request. Please try again.");
       }
     }
   };
@@ -105,7 +110,6 @@ export default function ChatPage() {
 
       recognition.onresult = async (event: any) => {
         const transcript = event.results[0][0].transcript;
-        console.log("Jofia heard:", transcript);
         await handleQuestionRef.current(transcript);
       };
 
@@ -115,14 +119,13 @@ export default function ChatPage() {
       };
 
       recognition.onerror = (event: any) => {
-        // "aborted" often occurs when we manually stop recognition; ignore it.
+        // "aborted" occurs when we manually stop recognition; ignore it.
         // "no-speech" occurs when no sound is detected; handle it gracefully without error UI.
         if (event.error === 'aborted' || event.error === 'no-speech') {
           setStatus('idle');
           return;
         }
         
-        console.error("Speech Recognition Error:", event.error);
         setStatus('idle');
       };
 
@@ -175,7 +178,6 @@ export default function ChatPage() {
           // Already running, no action needed
           return;
         }
-        console.error("Failed to start speech recognition:", err);
         setStatus('idle');
       }
     }
