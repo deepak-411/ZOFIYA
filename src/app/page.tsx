@@ -17,17 +17,24 @@ export default function WelcomePage() {
         <div className="animate-float">
           <Image
             src="https://mychildmate.in/AdmissionForm/img/holywritlogo_512_512.png"
-            alt="Robot Logo"
+            alt="Zofiya Logo"
             width={180}
             height={180}
             className="drop-shadow-[0_0_25px_rgba(25,126,229,0.5)]"
           />
         </div>
 
-        <div className="space-y-2">
-          <h1 className="text-6xl md:text-8xl font-bold tracking-tighter text-white">
-            ZOFIYA
+        <div className="space-y-4">
+          <h1 className="text-7xl md:text-9xl font-black tracking-tighter leading-none">
+            <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-purple-400">
+              ZOFIYA
+            </span>
           </h1>
+          <div className="px-4 py-1 inline-block border-y border-white/10">
+            <p className="text-lg md:text-xl font-bold tracking-[0.6em] text-white/50 uppercase">
+              IN 3D
+            </p>
+          </div>
         </div>
 
         <Link href="/dashboard" passHref>
