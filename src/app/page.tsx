@@ -26,7 +26,7 @@ export default function WelcomePage() {
 
         <div className="space-y-2">
           <h1 className="text-6xl md:text-8xl font-bold tracking-tighter text-white">
-            ZOFIYA <span className="text-accent">IN 3D</span>
+            ZOFIYA
           </h1>
         </div>
 
