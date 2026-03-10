@@ -17,7 +17,7 @@ export default function WelcomePage() {
         <div className="animate-float">
           <Image
             src="https://mychildmate.in/AdmissionForm/img/holywritlogo_512_512.png"
-            alt="Holy Writ School Logo"
+            alt="Robot Logo"
             width={180}
             height={180}
             className="drop-shadow-[0_0_25px_rgba(25,126,229,0.5)]"
@@ -28,9 +28,6 @@ export default function WelcomePage() {
           <h1 className="text-6xl md:text-8xl font-bold tracking-tighter text-white">
             JOFIA <span className="text-accent">ROBOT</span>
           </h1>
-          <p className="text-xl text-muted-foreground font-light tracking-widest uppercase">
-            Holy Writ High School & Junior College
-          </p>
         </div>
 
         <Link href="/dashboard" passHref>
@@ -42,11 +39,6 @@ export default function WelcomePage() {
             <ArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />
           </Button>
         </Link>
-      </div>
-
-      {/* Footer Branding */}
-      <div className="absolute bottom-10 text-muted-foreground/40 text-sm font-medium">
-        POWERED BY ARTIFICIAL INTELLIGENCE
       </div>
     </main>
   );
