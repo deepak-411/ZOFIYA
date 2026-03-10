@@ -51,12 +51,12 @@ export default function WelcomePage() {
           </svg>
 
           {/* Center: Robot Image (HD) */}
-          <div className="relative z-10 w-20 h-20 md:w-24 md:h-24 transform transition-transform duration-700 group-hover:scale-110">
+          <div className="relative z-10 w-24 h-24 md:w-28 md:h-28 transform transition-transform duration-700 group-hover:scale-110">
             {zofiyaLogo && (
               <Image
                 src={zofiyaLogo.imageUrl}
-                alt="Robot HD Logo"
-                data-ai-hint="robot head hd"
+                alt="Zofiya Robot Logo"
+                data-ai-hint="robot cyborg"
                 fill
                 className="rounded-full object-cover border-2 border-white/10 shadow-xl"
               />
