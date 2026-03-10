@@ -34,11 +34,10 @@ export default function WelcomePage() {
 
         <Link href="/dashboard" passHref>
           <Button 
-            size="lg" 
-            className="h-16 px-12 text-lg font-semibold rounded-full bg-primary hover:bg-primary/90 glow-primary border-none group transition-all"
+            className="w-32 h-32 text-lg font-black rounded-full bg-primary hover:bg-primary/90 glow-primary border-none group transition-all flex flex-col items-center justify-center uppercase tracking-widest shadow-2xl"
           >
-            ENTER
-            <ArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />
+            <span>ENTER</span>
+            <ArrowRight className="mt-2 h-6 w-6 group-hover:translate-x-1 transition-transform" />
           </Button>
         </Link>
       </div>
