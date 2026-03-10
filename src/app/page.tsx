@@ -4,7 +4,6 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
 
 export default function WelcomePage() {
   return (
@@ -13,7 +12,7 @@ export default function WelcomePage() {
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[120px]" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent/10 rounded-full blur-[150px]" />
 
-      <div className="relative z-10 flex flex-col items-center text-center space-y-12 max-w-2xl">
+      <div className="relative z-10 flex flex-col items-center text-center space-y-12 max-w-2xl w-full">
         <div className="animate-float">
           <Image
             src="https://mychildmate.in/AdmissionForm/img/holywritlogo_512_512.png"
@@ -32,14 +31,13 @@ export default function WelcomePage() {
           </h1>
         </div>
 
-        <Link href="/dashboard" passHref>
+        <Link href="/dashboard" passHref className="mt-8">
           <Button 
-            className="w-40 h-40 text-xl font-black rounded-full bg-white/5 hover:bg-white/10 border border-white/20 backdrop-blur-xl group transition-all flex flex-col items-center justify-center uppercase tracking-[0.2em] shadow-[0_0_50px_rgba(25,126,229,0.2)]"
+            className="w-48 h-48 md:w-56 md:h-56 rounded-full bg-white/5 hover:bg-white/10 border border-white/20 backdrop-blur-xl group transition-all duration-500 flex items-center justify-center shadow-[0_0_60px_rgba(25,126,229,0.3)] hover:shadow-[0_0_80px_rgba(25,126,229,0.5)] active:scale-95 border-none"
           >
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-purple-400">
+            <span className="text-4xl md:text-5xl font-black tracking-widest bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-purple-400">
               ENTER
             </span>
-            <ArrowRight className="mt-2 h-6 w-6 text-accent group-hover:translate-x-1 transition-transform" />
           </Button>
         </Link>
       </div>
