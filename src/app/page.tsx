@@ -30,11 +30,6 @@ export default function WelcomePage() {
               ZOFIYA
             </span>
           </h1>
-          <div className="px-4 py-1 inline-block border-y border-white/10">
-            <p className="text-lg md:text-xl font-bold tracking-[0.6em] text-white/50 uppercase">
-              IN 3D
-            </p>
-          </div>
         </div>
 
         <Link href="/dashboard" passHref>
