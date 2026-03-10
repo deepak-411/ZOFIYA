@@ -17,14 +17,14 @@ export default function WelcomePage() {
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent/10 rounded-full blur-[150px]" />
 
       <div className="relative z-10 flex flex-col items-center text-center space-y-8 max-w-2xl w-full">
-        {/* Professional Circular Seal Logo */}
-        <div className="relative w-48 h-48 md:w-56 md:h-56 flex items-center justify-center group">
+        {/* Professional Circular Seal Logo - Reduced Size */}
+        <div className="relative w-36 h-36 md:w-44 md:h-44 flex items-center justify-center group">
           {/* Animated Colorful Gradient Ring */}
-          <div className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-tr from-primary via-accent to-purple-500 animate-pulse shadow-[0_0_40px_rgba(25,126,229,0.3)]">
+          <div className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-tr from-primary via-accent to-purple-500 animate-pulse shadow-[0_0_30px_rgba(25,126,229,0.2)]">
             <div className="w-full h-full rounded-full bg-black/60 backdrop-blur-2xl" />
           </div>
           
-          <div className="absolute inset-[4px] border border-white/10 rounded-full" />
+          <div className="absolute inset-[3px] border border-white/10 rounded-full" />
           
           {/* SVG for Curved Text */}
           <svg viewBox="0 0 200 200" className="absolute inset-0 w-full h-full z-20 pointer-events-none">
@@ -43,22 +43,22 @@ export default function WelcomePage() {
             </defs>
             
             {/* Top Text: ZOFIYA */}
-            <text className="text-[18px] font-black tracking-[0.25em] uppercase">
+            <text className="text-[14px] font-black tracking-[0.25em] uppercase">
               <textPath href="#topTextPath" startOffset="50%" textAnchor="middle" fill="url(#textGradient)">
                 ZOFIYA
               </textPath>
             </text>
             
             {/* Bottom Text: DEEPAK KUMAR */}
-            <text className="text-[9px] font-bold tracking-[0.3em] uppercase">
+            <text className="text-[7px] font-bold tracking-[0.3em] uppercase">
               <textPath href="#bottomTextPath" startOffset="50%" textAnchor="middle" dominantBaseline="hanging" fill="rgba(255,255,255,0.6)">
                 DEEPAK KUMAR
               </textPath>
             </text>
           </svg>
 
-          {/* Center: Robot Image (HD) */}
-          <div className="relative z-10 w-24 h-24 md:w-28 md:h-28 transform transition-transform duration-700 group-hover:scale-110">
+          {/* Center: Robot Image (HD) - Reduced Size */}
+          <div className="relative z-10 w-18 h-18 md:w-22 md:h-22 transform transition-transform duration-700 group-hover:scale-110">
             {zofiyaLogo && (
               <Image
                 src={zofiyaLogo.imageUrl}
