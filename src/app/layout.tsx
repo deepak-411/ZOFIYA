@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Jofia AI Assistant',
-  description: 'AI Robot for Holy Writ High School and Junior College',
+  title: 'Zofiya AI Assistant',
+  description: 'AI Assistant for Holy Writ High School and Junior College',
 };
 
 export default function RootLayout({

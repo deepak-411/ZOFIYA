@@ -17,7 +17,7 @@ export default function DashboardPage() {
 
       <div className="text-center mb-12 space-y-4">
         <h2 className="text-4xl font-bold text-white">CHOOSE MODE</h2>
-        <p className="text-muted-foreground">Select how you want to interact with Jofia</p>
+        <p className="text-muted-foreground">Select how you want to interact with Zofiya</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">

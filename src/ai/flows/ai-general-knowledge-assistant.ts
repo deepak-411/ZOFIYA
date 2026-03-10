@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for Jofia AI Assistant in AI Mode.
+ * @fileOverview A Genkit flow for Zofiya AI Assistant in AI Mode.
  * 
  * - aiGeneralKnowledgeAssistant - A function that handles general knowledge queries with error handling.
  * - AiGeneralKnowledgeAssistantInput - The input type for the aiGeneralKnowledgeAssistant function.
@@ -19,14 +19,11 @@ const AiGeneralKnowledgeAssistantInputSchema = z.object({
 export type AiGeneralKnowledgeAssistantInput = z.infer<typeof AiGeneralKnowledgeAssistantInputSchema>;
 
 const AiGeneralKnowledgeAssistantOutputSchema = z.object({
-  media: z.string().describe('The audio data of Jofia\'s verbal answer as a data URI (data:audio/wav;base64,...).'),
-  answerText: z.string().describe('The text of Jofia\'s verbal answer.'),
+  media: z.string().describe('The audio data of Zofiya\'s verbal answer as a data URI.'),
+  answerText: z.string().describe('The text of Zofiya\'s verbal answer.'),
 });
 export type AiGeneralKnowledgeAssistantOutput = z.infer<typeof AiGeneralKnowledgeAssistantOutputSchema>;
 
-/**
- * Helper to convert PCM audio to WAV format.
- */
 async function toWav(
   pcmData: Buffer,
   channels = 1,
@@ -54,22 +51,16 @@ async function toWav(
   });
 }
 
-/**
- * Main wrapper function for the AI Knowledge Assistant.
- * Includes catch-all error handling for quota and connection issues.
- */
 export async function aiGeneralKnowledgeAssistant(input: AiGeneralKnowledgeAssistantInput): Promise<AiGeneralKnowledgeAssistantOutput> {
   try {
     return await aiGeneralKnowledgeAssistantFlow(input);
   } catch (error: any) {
-    // Detect quota or rate limit errors (HTTP 429)
     const isQuotaError = error.message?.includes('429') || error.message?.toLowerCase().includes('quota');
     
     const fallbackText = isQuotaError 
       ? "I'm currently helping many other students and have reached my processing limit for a moment. Please wait a minute and try again, or switch to Offline Mode for school information!"
       : "I'm having a little trouble connecting to my AI brain right now. Could you please try asking that again?";
 
-    // Attempt to generate audio for the error message, but handle potential failure there too
     let errorMediaUri = "";
     try {
       const { media } = await ai.generate({
@@ -92,9 +83,7 @@ export async function aiGeneralKnowledgeAssistant(input: AiGeneralKnowledgeAssis
         );
         errorMediaUri = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
       }
-    } catch (ttsErr) {
-      // If TTS fails (likely due to same quota), we just return empty media and let the client handle fallback speech
-    }
+    } catch (ttsErr) {}
 
     return {
       answerText: fallbackText,
@@ -110,7 +99,6 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
     outputSchema: AiGeneralKnowledgeAssistantOutputSchema,
   },
   async (input) => {
-    // Handle empty or whitespace-only input gracefully
     if (!input.question || input.question.trim().length === 0) {
       const defaultErrorText = "I didn't catch that. Could you please repeat your question?";
       const { media: errorMedia } = await ai.generate({
@@ -127,7 +115,7 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
       });
 
       if (!errorMedia) {
-        throw new Error('Failed to generate error audio for empty question.');
+        throw new Error('Failed to generate error audio.');
       }
 
       const audioBuffer = Buffer.from(
@@ -140,22 +128,11 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
       };
     }
 
-    // Use direct generate call for better control and fallback
     const response = await ai.generate({
-      system: `You are Jofia, a helpful and knowledgeable AI assistant for Holy Writ High School and Junior College.
+      system: `You are Zofiya, a helpful and knowledgeable AI assistant for Holy Writ High School and Junior College.
 Answer questions comprehensively and accurately. You can answer on any topic or in any language.
-Be polite, clear, and intelligent like a futuristic robot. Avoid disclaimers about not having internet access or being an AI.
-Keep your answers concise and suitable for spoken output.`,
+Be polite, clear, and intelligent. Avoid disclaimers. Keep answers concise for speech.`,
       prompt: input.question,
-      config: {
-        safetySettings: [
-          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_CIVIC_INTEGRITY', threshold: 'BLOCK_NONE' },
-        ],
-      },
     });
 
     const answerText = response.text;
@@ -164,7 +141,6 @@ Keep your answers concise and suitable for spoken output.`,
       throw new Error('Failed to get an answer from the AI model.');
     }
 
-    // Convert the text response to speech
     const { media } = await ai.generate({
       model: googleAI.model('gemini-2.5-flash-preview-tts'),
       config: {
@@ -179,7 +155,7 @@ Keep your answers concise and suitable for spoken output.`,
     });
 
     if (!media) {
-      throw new Error('No audio media returned from Text-to-Speech model.');
+      throw new Error('No audio media returned.');
     }
 
     const audioBuffer = Buffer.from(

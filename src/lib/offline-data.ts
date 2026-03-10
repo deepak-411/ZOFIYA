@@ -6,7 +6,7 @@ export interface OfflineQA {
 export const OFFLINE_KNOWLEDGE_BASE: OfflineQA[] = [
   {
     keywords: ["name", "who are you", "what is your name"],
-    answer: "I am Jofia, the AI robot representing Holy Writ High School and Junior College."
+    answer: "I am Zofiya, the AI assistant representing Holy Writ High School and Junior College."
   },
   {
     keywords: ["school name", "which school", "where are you from"],
@@ -75,7 +75,7 @@ export function findOfflineAnswer(query: string): string | null {
     let score = 0;
     for (const keyword of qa.keywords) {
       if (normalizedQuery.includes(keyword.toLowerCase())) {
-        score += keyword.length; // More weight to longer specific keywords
+        score += keyword.length;
       }
     }
     

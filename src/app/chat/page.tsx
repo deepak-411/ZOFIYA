@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Mic, MicOff, ChevronLeft, Volume2 } from 'lucide-react';
+import { Mic, ChevronLeft, Volume2 } from 'lucide-react';
 import { RobotAvatar } from '@/components/RobotAvatar';
 import { findOfflineAnswer } from '@/lib/offline-data';
 import { aiGeneralKnowledgeAssistant } from '@/ai/flows/ai-general-knowledge-assistant';
@@ -21,7 +21,6 @@ export default function ChatPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const modeRef = useRef(mode);
 
-  // Keep modeRef in sync with the current mode from searchParams
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
@@ -30,7 +29,6 @@ export default function ChatPage() {
     setStatus('speaking');
     
     try {
-      // Use Genkit flow for high-quality human-like female voice
       const response = await aiGeneralKnowledgeAssistant({ question: text });
       if (response.media) {
         const audio = new Audio(response.media);
@@ -48,7 +46,6 @@ export default function ChatPage() {
         throw new Error("No media returned from TTS");
       }
     } catch (err) {
-      // Fallback to browser TTS if Genkit flow fails or returns no audio
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.onend = () => setStatus('idle');
       utterance.onerror = () => setStatus('idle');
@@ -67,10 +64,9 @@ export default function ChatPage() {
       }
     } else {
       try {
-        setStatus('speaking'); // Indicate Jofia is processing/thinking
+        setStatus('speaking');
         const result = await aiGeneralKnowledgeAssistant({ question: transcript });
         
-        // Even if there's no audio media (e.g. TTS quota limit), we should display and speak the text
         if (result.media) {
           const audio = new Audio(result.media);
           audioRef.current = audio;
@@ -79,34 +75,28 @@ export default function ChatPage() {
             audioRef.current = null;
           };
           audio.onerror = () => {
-            // If the audio fails to play, fall back to browser TTS
             speak(result.answerText);
           };
           await audio.play();
         } else if (result.answerText) {
-          // If the flow returned text but no media (likely error handling case), use browser TTS
           speak(result.answerText);
         }
       } catch (err) {
-        // This catch block will trigger for network errors or unexpected flow crashes
         await speak("I encountered a technical error processing your request. Please try again.");
       }
     }
   };
 
-  // We use a ref for the handler to ensure the event listener inside useEffect
-  // always calls the most recent version of handleQuestion without re-initializing.
   const handleQuestionRef = useRef(handleQuestion);
   handleQuestionRef.current = handleQuestion;
 
   useEffect(() => {
-    // Initialize Web Speech API only once on mount
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = 'en-IN'; // Optimized for Indian accents
+      recognition.lang = 'en-IN';
 
       recognition.onresult = async (event: any) => {
         const transcript = event.results[0][0].transcript;
@@ -114,18 +104,14 @@ export default function ChatPage() {
       };
 
       recognition.onend = () => {
-        // Set idle only if we were actively listening
         setStatus(prev => prev === 'listening' ? 'idle' : prev);
       };
 
       recognition.onerror = (event: any) => {
-        // "aborted" occurs when we manually stop recognition; ignore it.
-        // "no-speech" occurs when no sound is detected; handle it gracefully without error UI.
         if (event.error === 'aborted' || event.error === 'no-speech') {
           setStatus('idle');
           return;
         }
-        
         setStatus('idle');
       };
 
@@ -134,7 +120,6 @@ export default function ChatPage() {
       setError("Speech recognition is not supported in this browser.");
     }
 
-    // Comprehensive cleanup on unmount
     return () => {
       if (recognitionRef.current) {
         try {
@@ -150,7 +135,6 @@ export default function ChatPage() {
   }, []);
 
   const toggleListening = () => {
-    // If speaking, stop speaking immediately
     if (status === 'speaking') {
       if (audioRef.current) {
         audioRef.current.pause();
@@ -162,30 +146,25 @@ export default function ChatPage() {
       return;
     }
 
-    // If listening, stop listening manually
     if (status === 'listening') {
       try {
         recognitionRef.current?.stop();
       } catch (e) {}
       setStatus('idle');
     } else {
-      // Start listening
       setStatus('listening');
       try {
         recognitionRef.current?.start();
       } catch (err: any) {
-        if (err.name === 'InvalidStateError') {
-          // Already running, no action needed
-          return;
+        if (err.name !== 'InvalidStateError') {
+          setStatus('idle');
         }
-        setStatus('idle');
       }
     }
   };
 
   return (
     <main className="relative h-screen w-full flex flex-col items-center justify-between bg-background robot-bg p-8 overflow-hidden">
-      {/* Top Navigation */}
       <div className="w-full flex justify-between items-center relative z-20">
         <Button 
           variant="ghost" 
@@ -207,7 +186,6 @@ export default function ChatPage() {
         </div>
       </div>
 
-      {/* Centerpiece: Robot Avatar */}
       <div className="flex-1 flex flex-col items-center justify-center w-full">
         {error ? (
           <div className="bg-destructive/10 border border-destructive/20 text-destructive p-6 rounded-2xl text-center max-w-md animate-in fade-in zoom-in duration-300">
@@ -218,7 +196,6 @@ export default function ChatPage() {
           <RobotAvatar status={status} className="mb-12" />
         )}
         
-        {/* Subtle Voice Visualizer */}
         {status === 'speaking' && (
           <div className="flex items-center space-x-1 h-8">
             {[...Array(5)].map((_, i) => (
@@ -232,7 +209,6 @@ export default function ChatPage() {
         )}
       </div>
 
-      {/* Voice Interaction Controls */}
       <div className="w-full flex flex-col items-center space-y-6 relative z-20">
         <Button
           onClick={toggleListening}
@@ -256,12 +232,11 @@ export default function ChatPage() {
             status === 'speaking' ? "text-primary opacity-100 translate-y-0" :
             "text-muted-foreground opacity-40 translate-y-2"
           )}>
-            {status === 'listening' ? 'LISTENING...' : status === 'speaking' ? 'JOFIA IS SPEAKING' : 'TAP TO SPEAK'}
+            {status === 'listening' ? 'LISTENING...' : status === 'speaking' ? 'ZOFIYA IS SPEAKING' : 'TAP TO SPEAK'}
           </p>
         </div>
       </div>
 
-      {/* Dynamic Background Effects */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
         <div className={cn(
           "absolute top-[20%] right-[-10%] w-[400px] h-[400px] rounded-full blur-[120px] transition-all duration-1000",
