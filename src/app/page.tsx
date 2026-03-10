@@ -13,7 +13,7 @@ export default function WelcomePage() {
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[120px]" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent/10 rounded-full blur-[150px]" />
 
-      <div className="relative z-10 flex flex-col items-center text-center space-y-8 max-w-2xl">
+      <div className="relative z-10 flex flex-col items-center text-center space-y-12 max-w-2xl">
         <div className="animate-float">
           <Image
             src="https://mychildmate.in/AdmissionForm/img/holywritlogo_512_512.png"
@@ -34,10 +34,12 @@ export default function WelcomePage() {
 
         <Link href="/dashboard" passHref>
           <Button 
-            className="w-32 h-32 text-lg font-black rounded-full bg-primary hover:bg-primary/90 glow-primary border-none group transition-all flex flex-col items-center justify-center uppercase tracking-widest shadow-2xl"
+            className="w-40 h-40 text-xl font-black rounded-full bg-white/5 hover:bg-white/10 border border-white/20 backdrop-blur-xl group transition-all flex flex-col items-center justify-center uppercase tracking-[0.2em] shadow-[0_0_50px_rgba(25,126,229,0.2)]"
           >
-            <span>ENTER</span>
-            <ArrowRight className="mt-2 h-6 w-6 group-hover:translate-x-1 transition-transform" />
+            <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-purple-400">
+              ENTER
+            </span>
+            <ArrowRight className="mt-2 h-6 w-6 text-accent group-hover:translate-x-1 transition-transform" />
           </Button>
         </Link>
       </div>
