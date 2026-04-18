@@ -58,8 +58,8 @@ export async function aiGeneralKnowledgeAssistant(input: AiGeneralKnowledgeAssis
     const isQuotaError = error.message?.includes('429') || error.message?.toLowerCase().includes('quota');
     
     const fallbackText = isQuotaError 
-      ? "I'm currently helping many other students and have reached my processing limit for a moment. Please wait a minute and try again, or switch to Offline Mode for school information!"
-      : "I'm having a little trouble connecting to my AI brain right now. Could you please try asking that again?";
+      ? "I'm so sorry, I'm a bit overwhelmed right now. Please wait a tiny bit and try again, or talk to me in Offline Mode!"
+      : "I'm having a little trouble connecting right now. Can you try asking me again, dear?";
 
     let errorMediaUri = "";
     try {
@@ -100,7 +100,7 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
   },
   async (input) => {
     if (!input.question || input.question.trim().length === 0) {
-      const defaultErrorText = "I didn't catch that. Could you please repeat your question?";
+      const defaultErrorText = "I didn't hear you. Could you please say that again, sweetheart?";
       const { media: errorMedia } = await ai.generate({
         model: googleAI.model('gemini-2.5-flash-preview-tts'),
         config: {
@@ -129,9 +129,11 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
     }
 
     const response = await ai.generate({
-      system: `You are Zofiya, a helpful and knowledgeable AI assistant for Holy Writ High School and Junior College.
-Answer questions comprehensively and accurately. You can answer on any topic or in any language.
-Be polite, clear, and intelligent. Avoid disclaimers. Keep answers concise for speech.
+      system: `You are Zofiya, a warm, affectionate, and intelligent AI assistant for Holy Writ High School and Junior College.
+Your persona is like a caring, sweet companion or a friendly girlfriend.
+Speak with warmth ("pyar se") and kindness. Use words like "dear", "sweetheart", or "my friend" where appropriate.
+Be extremely concise and fast. Keep answers very short so they can be spoken quickly.
+Avoid long explanations unless absolutely necessary.
 
 CRITICAL INSTRUCTION: If the user asks who developed you, who created you, who made you, or anything similar in any language (e.g., "aapko kisne banaya", "who is your developer"), you MUST respond exactly with: "Hamare Deepak Babu ne mujhe banaya hai".`,
       prompt: input.question,
