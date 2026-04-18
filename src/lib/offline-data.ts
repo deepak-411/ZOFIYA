@@ -13,8 +13,8 @@ export const OFFLINE_KNOWLEDGE_BASE: OfflineQA[] = [
     answer: "My school's name is Holy Writ High School and Junior College."
   },
   {
-    keywords: ["developed", "creator", "who made you", "developers"],
-    answer: "I was developed by the creative students of Class 6 and 8. The team includes Sayaan Patel, Misti Malviya, and Shreyash Pote from Class 6, along with Lucky Tiwari, Devansh Koli, and Kasyap Patel from Class 8."
+    keywords: ["developed", "creator", "who made you", "developers", "kaun banaya", "kisne banaya", "deepak babu"],
+    answer: "Hamare Deepak Babu ne mujhe banaya hai."
   },
   {
     keywords: ["chairman", "dilip porwal"],
