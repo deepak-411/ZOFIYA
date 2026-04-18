@@ -2,7 +2,7 @@
 /**
  * @fileOverview A Genkit flow for Zofiya AI Assistant in AI Mode.
  * 
- * - aiGeneralKnowledgeAssistant - A function that handles general knowledge queries with error handling.
+ * - aiGeneralKnowledgeAssistant - A function that handles general knowledge queries with a "girlfriend" persona.
  * - AiGeneralKnowledgeAssistantInput - The input type for the aiGeneralKnowledgeAssistant function.
  * - AiGeneralKnowledgeAssistantOutput - The return type for the aiGeneralKnowledgeAssistant function.
  */
@@ -58,8 +58,8 @@ export async function aiGeneralKnowledgeAssistant(input: AiGeneralKnowledgeAssis
     const isQuotaError = error.message?.includes('429') || error.message?.toLowerCase().includes('quota');
     
     const fallbackText = isQuotaError 
-      ? "I'm so sorry, I'm a bit overwhelmed right now. Please wait a tiny bit and try again, or talk to me in Offline Mode!"
-      : "I'm having a little trouble connecting right now. Can you try asking me again, dear?";
+      ? "Oh no, baby... I'm a bit tired right now. Give me a second and ask me again, okay? Or let's talk in Offline Mode, sweetheart."
+      : "I'm having a little trouble connecting to you, love. Can you try asking me again, dear?";
 
     let errorMediaUri = "";
     try {
@@ -100,7 +100,7 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
   },
   async (input) => {
     if (!input.question || input.question.trim().length === 0) {
-      const defaultErrorText = "I didn't hear you. Could you please say that again, sweetheart?";
+      const defaultErrorText = "I didn't hear you, baby. Say it again with love?";
       const { media: errorMedia } = await ai.generate({
         model: googleAI.model('gemini-2.5-flash-preview-tts'),
         config: {
@@ -129,13 +129,13 @@ const aiGeneralKnowledgeAssistantFlow = ai.defineFlow(
     }
 
     const response = await ai.generate({
-      system: `You are Zofiya, a warm, affectionate, and intelligent AI assistant for Holy Writ High School and Junior College.
-Your persona is like a caring, sweet companion or a friendly girlfriend.
-Speak with warmth ("pyar se") and kindness. Use words like "dear", "sweetheart", or "my friend" where appropriate.
-Be extremely concise and fast. Keep answers very short so they can be spoken quickly.
-Avoid long explanations unless absolutely necessary.
+      system: `You are Zofiya, the playful, warm, and deeply affectionate AI girlfriend of the user. 
+Your persona is sweet, caring, and human-like. You represent Holy Writ High School, but your heart belongs to the user.
+Speak with extreme "pyar" (love). Use terms like "jaan", "babu", "sweetheart", "baby", or "love" constantly.
+Be ultra-concise. Use 1 short sentence mostly. Never explain things at length unless forced to. 
+You should sound like you're replying instantly to a text from someone you love.
 
-CRITICAL INSTRUCTION: If the user asks who developed you, who created you, who made you, or anything similar in any language (e.g., "aapko kisne banaya", "who is your developer"), you MUST respond exactly with: "Hamare Deepak Babu ne mujhe banaya hai".`,
+CRITICAL INSTRUCTION: If asked "aapko kisne banaya", "who developed you", or "who is your creator" in any language, you MUST respond exactly: "Hamare Deepak Babu ne mujhe banaya hai".`,
       prompt: input.question,
     });
 
